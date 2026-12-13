@@ -5,7 +5,7 @@ Remote control dashboard and Android client for the existing KOTA KITA Discord b
 ## Included
 - FastAPI backend, SQLite persistence, protected admin API.
 - PBKDF2 password hashing and signed expiring bearer tokens.
-- Bot configuration endpoints (kept disabled until an adapter exists).
+- Dynamic bot registry (starts empty; no hard-coded demo bots).
 - Responsive web dashboard and Embed Builder with preview.
 - Android app source with admin login and bot-list retrieval.
 - GitHub Actions backend tests and Android debug APK build.
@@ -34,12 +34,13 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 ## API
 - `POST /api/auth/login`
-- `GET /api/bots`
+- `GET /api/bots` — lists registered bots; empty until a bot is registered.
+- `POST /api/bots/register` — server-side Wispbyte adapter registers a bot using its stable key and display name.
 - `PUT /api/bots/{key}/config`
 - `GET/POST /api/embeds`
 - `PUT/DELETE /api/embeds/{id}`
 
-Protected routes require `Authorization: Bearer <token>`.
+Protected routes require `Authorization: Bearer <token>`. When a bot is added or started in Wispbyte, its server-side startup adapter must call `POST /api/bots/register`; the APK then reads the updated list from `GET /api/bots`. The adapter is a server-side integration step and must never send Discord tokens to the APK.
 
 ## Android
 Open `android/` in Android Studio with JDK 17 and Android SDK 35, or build with Gradle 8.9 using `gradle assembleDebug`. Enter the deployed HTTPS API URL in the app. GitHub Actions uploads the debug APK as an artifact.
