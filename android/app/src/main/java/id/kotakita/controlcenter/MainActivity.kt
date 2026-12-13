@@ -481,7 +481,7 @@ private fun DashboardNavIcon(
     onClick: () -> Unit
 ) {
     Box(
-        modifier = Modifier.size(42.dp).background(
+        modifier = Modifier.size(42.dp).clickable { onClick() }.background(
             if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
             CircleShape
         ),
