@@ -57,9 +57,29 @@ def init_db():
                 payload_json TEXT NOT NULL,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS schema_migrations(
+                migration_key TEXT PRIMARY KEY,
+                applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             """
         )
-        # Tidak ada bot demo yang ditanam otomatis. Registry dimulai kosong.
+        # Hapus hanya baris seed bawaan versi lama, satu kali. Konfigurasi yang
+        # sudah diubah atau bot yang didaftarkan kemudian tidak disentuh.
+        migration = "remove_legacy_demo_bot_seeds_v1"
+        applied = db.execute(
+            "SELECT 1 FROM schema_migrations WHERE migration_key=?", (migration,)
+        ).fetchone()
+        if not applied:
+            db.execute(
+                """
+                DELETE FROM bot_configs
+                WHERE bot_key IN ('camat', 'polisi', 'manager', 'marketing')
+                  AND enabled=0 AND config_json='{}'
+                """
+            )
+            db.execute(
+                "INSERT INTO schema_migrations(migration_key) VALUES (?)", (migration,)
+            )
 
 
 def get_bot_configs():
