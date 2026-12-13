@@ -1,57 +1,50 @@
 # KOTA KITA Control Center
 
-Remote control platform for the existing KOTA KITA Discord bots.
+Remote control dashboard and Android client for the existing KOTA KITA Discord bots.
 
-## Architecture
+## Included
+- FastAPI backend, SQLite persistence, protected admin API.
+- PBKDF2 password hashing and signed expiring bearer tokens.
+- Bot configuration endpoints (kept disabled until an adapter exists).
+- Responsive web dashboard and Embed Builder with preview.
+- Android app source with admin login and bot-list retrieval.
+- GitHub Actions backend tests and Android debug APK build.
 
-- **Android app:** Kotlin + Jetpack Compose (planned)
-- **Web dashboard:** React (planned)
-- **Backend API:** Python + FastAPI
-- **Initial configuration storage:** SQLite
-- **Communication:** HTTPS + REST
-- **Bot runtime:** Existing Discord bots remain on Wispbyte and run independently.
-
-The Android app and web dashboard must never contain Discord bot tokens. They communicate with this backend only. The backend must not start, host, or replace the existing bot processes.
-
-## Current status
-
-This repository starts with the backend foundation. Bot integrations are intentionally not enabled yet.
-
-## Run locally
-
+## Backend
 Requires Python 3.11+.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\\Scripts\\activate
 # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-uvicorn app.main:app --reload
+python -c "from app.core.security import hash_password; print(hash_password('GANTI_PASSWORD_KUAT'))"
 ```
 
-Open:
-- API health: http://127.0.0.1:8000/health
-- OpenAPI docs: http://127.0.0.1:8000/docs
+Paste the generated hash into `ADMIN_PASSWORD_HASH`; set `ADMIN_USERNAME` and a random `SECRET_KEY` (32+ chars). Never commit the real `.env`.
 
-## Safety principles
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
-1. Never commit real credentials or Discord tokens.
-2. Keep this service separate from all bot repositories.
-3. Bot processes must continue operating if this API is unavailable.
-4. Integrate one bot at a time, beginning with Pak Camat.
-5. Test changes in a LAB environment before production.
-6. Preserve Pak Camat Temp Voice and all existing bot features.
-7. Configuration changes should support hot reload where practical; simple dashboard text updates should not require bot restarts.
+- Health: `/health`
+- Dashboard: `/dashboard/`
+- Docs: `/docs` only when `DEBUG=true`
 
-## Project stages
+## API
+- `POST /api/auth/login`
+- `GET /api/bots`
+- `PUT /api/bots/{key}/config`
+- `GET/POST /api/embeds`
+- `PUT/DELETE /api/embeds/{id}`
 
-1. Foundation and architecture
-2. Backend API and authentication
-3. Web dashboard
-4. Embed/message builder with preview
-5. Bot integrations (Pak Camat → Pak Polisi → AI Manager → AI Marketing)
-6. Android application
-7. Deployment, security review, and launch
+Protected routes require `Authorization: Bearer <token>`.
 
-The approved project plan is maintained separately as `KOTA_KITA_Control_Center_Rencana_Proyek.docx`.
+## Android
+Open `android/` in Android Studio with JDK 17 and Android SDK 35, or build with Gradle 8.9 using `gradle assembleDebug`. Enter the deployed HTTPS API URL in the app. GitHub Actions uploads the debug APK as an artifact.
+
+## Critical boundary
+No Discord bot has been connected, started, stopped, or restarted by this project. Bot cards honestly show "not connected". The API refuses to enable bot integrations until a separate bot-side adapter is installed and tested. Existing Wispbyte bot processes and databases are untouched.
+
+Before public deployment: use HTTPS, strong secrets, exact CORS origins, backups, and a private GitHub repository. Keep `BOT_INTEGRATIONS_ENABLED=false` until integration is deliberately rolled out.
