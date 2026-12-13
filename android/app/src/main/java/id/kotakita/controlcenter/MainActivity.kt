@@ -1,6 +1,7 @@
 package id.kotakita.controlcenter
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
@@ -48,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -63,6 +65,10 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw the app behind the status bar so the login screen reaches the top edge.
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         setContent { MaterialTheme { KotaKitaApp() } }
     }
 }
@@ -127,16 +133,16 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
     ) {
         val pageHeight = maxHeight
 
-        // Decorative treatment based on the Canva composition. The phone mockup itself
-        // is intentionally not part of the installed application.
-        Text(
-            text = "KOTA KITA",
-            color = Color.White.copy(alpha = 0.03f),
-            fontSize = 88.sp,
-            fontWeight = FontWeight.Black,
+        // Decorative 3% watermark uses the real transparent logo asset.
+        Image(
+            painter = painterResource(id = R.drawable.logo_utama),
+            contentDescription = null,
             modifier = Modifier
                 .align(Alignment.Center)
+                .size(300.dp)
                 .rotate(-7.3f)
+                .graphicsLayer { alpha = 0.03f },
+            contentScale = ContentScale.Fit
         )
 
         // Full-screen vertical gradient: transparent at the top, blue at the bottom.
