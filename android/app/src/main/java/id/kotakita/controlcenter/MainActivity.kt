@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +66,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -411,7 +415,7 @@ private fun LoginInput(
 @Composable
 private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotInfo>) {
     var dropdownOpen by remember { mutableStateOf(false) }
-    var selectedBot by remember { mutableStateOf<String?>(null) }
+    var selectedBot by remember(bots) { mutableStateOf(bots.firstOrNull { it.name == "Pak Camat" }?.name ?: bots.firstOrNull()?.name) }
     var selectedTab by remember { mutableStateOf("home") }
 
     BoxWithConstraints(
@@ -446,8 +450,8 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                     onClick = { dropdownOpen = !dropdownOpen },
                     color = Color(0xFF1D1F26),
                     shape = RoundedCornerShape(40.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, PageBackground),
-                    modifier = Modifier.width(w * 0.506f).height(52.dp)
+                    border = androidx.compose.foundation.BorderStroke(2.7.dp, PageBackground),
+                    modifier = Modifier.width(w * 0.5056f).height(h * 0.03539f)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
@@ -455,7 +459,17 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(selectedBot ?: "..........", color = Color.White, fontSize = 18.sp)
-                        Text(if (dropdownOpen) "⌃" else "⌄", color = PageBackground, fontSize = 25.sp)
+                        androidx.compose.foundation.Canvas(
+                            modifier = Modifier.size(width = w * 0.0465f, height = h * 0.0229f)
+                        ) {
+                            val arrow = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(size.width / 2f, 0f)
+                                lineTo(size.width, size.height)
+                                lineTo(0f, size.height)
+                                close()
+                            }
+                            drawPath(arrow, PageBackground)
+                        }
                     }
                 }
                 androidx.compose.material3.DropdownMenu(
@@ -487,27 +501,41 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = h * 0.035f)
+                .padding(bottom = h * 0.03225f)
                 .fillMaxWidth(0.80f)
-                .height(h * 0.09f)
+                .height(h * 0.08968f)
                 .background(Color(0xFF1D1F26), RoundedCornerShape(28.dp))
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                DashboardNavIcon("home", selectedTab == "home") { selectedTab = "home" }
-                DashboardNavIcon("log", selectedTab == "log") { selectedTab = "log" }
-                KotaLogo(
-                    contentDescription = "Logo KOTA KITA",
-                    modifier = Modifier.size(54.dp)
-                )
-                DashboardNavIcon("settings", selectedTab == "settings") { selectedTab = "settings" }
-                DashboardNavIcon("profile", selectedTab == "profile") {
-                    selectedTab = "profile"
-                }
-            }
+            // Positions and dimensions below follow the actual Canva page-2 element bounds.
+            DashboardNavIcon(
+                type = "home",
+                modifier = Modifier.offset(x = w * 0.07674f, y = h * 0.02907f)
+                    .size(width = w * 0.06027f, height = h * 0.03153f),
+                onClick = { selectedTab = "home" }
+            )
+            DashboardNavIcon(
+                type = "bell",
+                modifier = Modifier.offset(x = w * 0.22252f, y = h * 0.02681f)
+                    .size(width = w * 0.06288f, height = h * 0.03887f),
+                onClick = { selectedTab = "log" }
+            )
+            KotaLogo(
+                contentDescription = "Logo KOTA KITA",
+                modifier = Modifier.offset(x = w * 0.3490f, y = h * 0.01611f)
+                    .size(width = w * 0.10212f, height = h * 0.05744f)
+            )
+            DashboardNavIcon(
+                type = "settings",
+                modifier = Modifier.offset(x = w * 0.50475f, y = h * 0.02681f)
+                    .size(width = w * 0.07326f, height = h * 0.04080f),
+                onClick = { selectedTab = "settings" }
+            )
+            DashboardNavIcon(
+                type = "profile",
+                modifier = Modifier.offset(x = w * 0.64190f, y = h * 0.02366f)
+                    .size(width = w * 0.07533f, height = h * 0.04237f),
+                onClick = { selectedTab = "profile" }
+            )
         }
     }
 }
@@ -515,63 +543,38 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
 @Composable
 private fun DashboardNavIcon(
     type: String,
-    selected: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier.size(42.dp).clickable { onClick() }.background(
-            if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
-            CircleShape
-        ),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.compose.foundation.Canvas(
-            modifier = Modifier.size(27.dp)
-        ) {
-            val c = Color.White
-            val sw = 2.2.dp.toPx()
-            when (type) {
-                "home" -> {
-                    val p = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(size.width * .08f, size.height * .48f)
-                        lineTo(size.width * .50f, size.height * .10f)
-                        lineTo(size.width * .92f, size.height * .48f)
-                        lineTo(size.width * .82f, size.height * .48f)
-                        lineTo(size.width * .82f, size.height * .90f)
-                        lineTo(size.width * .57f, size.height * .90f)
-                        lineTo(size.width * .57f, size.height * .62f)
-                        lineTo(size.width * .42f, size.height * .62f)
-                        lineTo(size.width * .42f, size.height * .90f)
-                        lineTo(size.width * .18f, size.height * .90f)
-                        lineTo(size.width * .18f, size.height * .48f)
-                        close()
-                    }
-                    drawPath(p, c)
-                }
-                "log" -> {
-                    drawRoundRect(c, topLeft = androidx.compose.ui.geometry.Offset(size.width*.18f,size.height*.08f), size = androidx.compose.ui.geometry.Size(size.width*.64f,size.height*.84f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
-                    repeat(3) { i ->
-                        val y = size.height * (.35f + i * .22f)
-                        drawLine(c, androidx.compose.ui.geometry.Offset(size.width*.32f,y), androidx.compose.ui.geometry.Offset(size.width*.70f,y), sw)
-                    }
-                }
-                "settings" -> {
-                    drawCircle(c, radius = size.minDimension*.32f, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
-                    drawCircle(c, radius = size.minDimension*.10f)
-                    repeat(8) { i ->
-                        val a = i * (Math.PI / 4)
-                        val r1 = size.minDimension*.37f
-                        val r2 = size.minDimension*.49f
-                        val cx = size.width/2
-                        val cy = size.height/2
-                        drawLine(c, androidx.compose.ui.geometry.Offset(cx + kotlin.math.cos(a).toFloat()*r1, cy + kotlin.math.sin(a).toFloat()*r1), androidx.compose.ui.geometry.Offset(cx + kotlin.math.cos(a).toFloat()*r2, cy + kotlin.math.sin(a).toFloat()*r2), sw)
-                    }
-                }
-                else -> {
-                    drawCircle(c, radius = size.minDimension*.20f, center = androidx.compose.ui.geometry.Offset(size.width/2,size.height*.32f))
-                    drawArc(c, 180f, 180f, false, androidx.compose.ui.geometry.Offset(size.width*.12f,size.height*.48f), androidx.compose.ui.geometry.Size(size.width*.76f,size.height*.60f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+    val iconUrl = when (type) {
+        "home" -> "https://media-public.canva.com/jwU34/MAFAf2jwU34/1/t.png"
+        "bell" -> "https://media-public.canva.com/davTY/MAEtzidavTY/1/t.png"
+        "settings" -> "https://media-public.canva.com/XrSHo/MAEF7qXrSHo/1/t.png"
+        else -> "https://media-public.canva.com/2Q3HY/MAFDfd2Q3HY/1/t.png"
+    }
+    var iconBitmap by remember(type) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+
+    LaunchedEffect(iconUrl) {
+        iconBitmap = try {
+            withContext(Dispatchers.IO) {
+                URL(iconUrl).openStream().use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
                 }
             }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    Box(modifier = modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        iconBitmap?.let { bitmap ->
+            Image(
+                bitmap = bitmap,
+                contentDescription = type,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(Color.White)
+            )
         }
     }
 }
