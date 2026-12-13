@@ -441,7 +441,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                     .size(width = w * 0.7896f, height = h * 0.2038f)
                     .graphicsLayer { alpha = 0.36f },
                 contentScale = ContentScale.Crop,
-                alignment = Alignment(0.68f, 0.5f)
+                alignment = Alignment.Center
             )
         }
 
