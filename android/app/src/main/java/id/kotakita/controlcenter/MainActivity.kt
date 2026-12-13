@@ -66,6 +66,7 @@ private fun LoginScreen() {
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var authenticated by remember { mutableStateOf(false) }
+    var accessToken by remember { mutableStateOf<String?>(null) }
 
     val apiBaseUrl = BuildConfig.API_BASE_URL.trim().trimEnd('/')
 
@@ -80,10 +81,11 @@ private fun LoginScreen() {
                 Spacer(Modifier.height(12.dp))
                 Text("Login berhasil.", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                Text("Autentikasi server berhasil. Halaman berikutnya akan mengikuti desain Canva.")
+                Text("Autentikasi server berhasil. Sesi tersimpan selama aplikasi terbuka.")
                 Spacer(Modifier.height(24.dp))
                 Button(onClick = {
                     authenticated = false
+                    accessToken = null
                     username = ""
                     password = ""
                     status = ""
@@ -139,10 +141,11 @@ private fun LoginScreen() {
                                 baseUrl = apiBaseUrl,
                                 username = username.trim(),
                                 password = password,
-                                onResult = { success, message ->
+                                onResult = { success, message, token ->
                                     loading = false
                                     status = message
                                     authenticated = success
+                                    accessToken = token
                                 }
                             )
                         }
@@ -177,7 +180,7 @@ private fun submitLogin(
     baseUrl: String,
     username: String,
     password: String,
-    onResult: (Boolean, String) -> Unit
+    onResult: (Boolean, String, String?) -> Unit
 ) {
     val payload = JSONObject()
         .put("username", username)
@@ -195,7 +198,7 @@ private fun submitLogin(
     httpClient.newCall(request).enqueue(object : Callback {
         override fun onFailure(call: Call, e: IOException) {
             mainHandler.post {
-                onResult(false, "Tidak bisa menghubungi server. Periksa koneksi dan alamat API.")
+                onResult(false, "Tidak bisa menghubungi server. Periksa koneksi dan alamat API.", null)
             }
         }
 
@@ -207,12 +210,12 @@ private fun submitLogin(
                         val json = JSONObject(body)
                         val token = json.optString("access_token")
                         if (token.isNotBlank()) {
-                            true to "Login berhasil."
+                            Triple(true, "Login berhasil.", token)
                         } else {
-                            false to "Respons server tidak valid."
+                            Triple(false, "Respons server tidak valid.", null)
                         }
                     } catch (_: Exception) {
-                        false to "Respons server tidak dapat dibaca."
+                        Triple(false, "Respons server tidak dapat dibaca.", null)
                     }
                 } else {
                     val detail = try {
@@ -220,13 +223,13 @@ private fun submitLogin(
                     } catch (_: Exception) {
                         ""
                     }
-                    false to when (it.code) {
+                    Triple(false, when (it.code) {
                         401 -> "Username atau password salah."
                         503 -> "Akun admin belum dikonfigurasi di server."
                         else -> if (detail.isNotBlank()) detail else "Login gagal (HTTP ${it.code})."
-                    }
+                    }, null)
                 }
-                mainHandler.post { onResult(result.first, result.second) }
+                mainHandler.post { onResult(result.first, result.second, result.third) }
             }
         }
     })
