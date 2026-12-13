@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -421,54 +423,70 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(PageBackground)
     ) {
-        val w = maxWidth
-        val h = maxHeight
+        val wide = maxWidth >= 600.dp
+        val contentWidth = if (wide) 620.dp else maxWidth * 0.90f
+        val panelHeight = if (wide) 250.dp else maxHeight * 0.29f
+        val navHeight = if (wide) 76.dp else (maxHeight * 0.09f).coerceIn(62.dp, 82.dp)
 
-        // Panel and navigation are laid out directly on the app screen.
-        // The Canva phone-frame/mockup is intentionally not part of the APK.
+        // Dashboard panel: the supplied skyline is a real vector asset, not a phone mockup.
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = h * 0.024f)
-                .fillMaxWidth(0.817f)
-                .height(h * 0.255f)
-                .background(Color(0xFF1D1F26), RoundedCornerShape(30.dp))
+                .padding(top = maxHeight * 0.025f)
+                .widthIn(max = 720.dp)
+                .width(contentWidth)
+                .height(panelHeight)
+                .background(Color(0xFF1D1F26), RoundedCornerShape(26.dp))
         ) {
-            // The center area remains intentionally empty until its contents are agreed.
+            Image(
+                painter = painterResource(id = R.drawable.city_silhouette),
+                contentDescription = "Siluet kota KOTA KITA",
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(panelHeight * 0.88f),
+                contentScale = ContentScale.FillBounds
+            )
         }
 
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = h * 0.155f),
+                .padding(top = maxHeight * 0.115f)
+                .widthIn(max = 420.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Pilih Bot", color = Color.White, fontSize = 20.sp)
-            Spacer(Modifier.height(12.dp))
+            Text("Pilih Bot", color = Color.White, fontSize = if (wide) 22.sp else 20.sp)
+            Spacer(Modifier.height(10.dp))
             Box {
                 Surface(
                     onClick = { dropdownOpen = !dropdownOpen },
                     color = Color(0xFF1D1F26),
                     shape = RoundedCornerShape(40.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.7.dp, PageBackground),
-                    modifier = Modifier.width(w * 0.5056f).height(h * 0.03539f)
+                    border = androidx.compose.foundation.BorderStroke(2.dp, PageBackground),
+                    modifier = Modifier.fillMaxWidth(0.88f).height(if (wide) 48.dp else 44.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(selectedBot ?: "..........", color = Color.White, fontSize = 18.sp)
-                        androidx.compose.foundation.Canvas(
-                            modifier = Modifier.size(width = w * 0.0465f, height = h * 0.0229f)
-                        ) {
-                            val arrow = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(size.width / 2f, 0f)
-                                lineTo(size.width, size.height)
-                                lineTo(0f, size.height)
-                                close()
+                        Text(selectedBot ?: "Pilih bot", color = Color.White, fontSize = 16.sp)
+                        androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
+                            val p = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(size.width * 0.12f, size.height * 0.34f)
+                                lineTo(size.width * 0.5f, size.height * 0.72f)
+                                lineTo(size.width * 0.88f, size.height * 0.34f)
                             }
-                            drawPath(arrow, PageBackground)
+                            drawPath(
+                                p,
+                                PageBackground,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                    width = 2.2.dp.toPx(),
+                                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                    join = androidx.compose.ui.graphics.StrokeJoin.Round
+                                )
+                            )
                         }
                     }
                 }
@@ -486,10 +504,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                         bots.forEach { bot ->
                             DropdownMenuItem(
                                 text = { Text(bot.name) },
-                                onClick = {
-                                    selectedBot = bot.name
-                                    dropdownOpen = false
-                                }
+                                onClick = { selectedBot = bot.name; dropdownOpen = false }
                             )
                         }
                     }
@@ -497,45 +512,27 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
             }
         }
 
-        // Blank content region is deliberate; page-two content will be defined separately.
-        Box(
+        // Responsive bottom navigation: fixed maximum width on tablets, proportional on phones.
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = h * 0.03225f)
-                .fillMaxWidth(0.80f)
-                .height(h * 0.08968f)
-                .background(Color(0xFF1D1F26), RoundedCornerShape(28.dp))
+                .padding(bottom = maxHeight * 0.032f)
+                .width(contentWidth)
+                .widthIn(max = 620.dp)
+                .height(navHeight)
+                .background(Color(0xFF1D1F26), RoundedCornerShape(26.dp))
+                .padding(horizontal = if (wide) 28.dp else 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Positions and dimensions below follow the actual Canva page-2 element bounds.
-            DashboardNavIcon(
-                type = "home",
-                modifier = Modifier.offset(x = w * 0.07674f, y = h * 0.02907f)
-                    .size(width = w * 0.06027f, height = h * 0.03153f),
-                onClick = { selectedTab = "home" }
-            )
-            DashboardNavIcon(
-                type = "bell",
-                modifier = Modifier.offset(x = w * 0.22252f, y = h * 0.02681f)
-                    .size(width = w * 0.06288f, height = h * 0.03887f),
-                onClick = { selectedTab = "log" }
-            )
+            DashboardNavIcon("home", Modifier.size(if (wide) 30.dp else 26.dp)) { selectedTab = "home" }
+            DashboardNavIcon("bell", Modifier.size(if (wide) 30.dp else 26.dp)) { selectedTab = "log" }
             KotaLogo(
                 contentDescription = "Logo KOTA KITA",
-                modifier = Modifier.offset(x = w * 0.3490f, y = h * 0.01611f)
-                    .size(width = w * 0.10212f, height = h * 0.05744f)
+                modifier = Modifier.size(if (wide) 46.dp else 40.dp)
             )
-            DashboardNavIcon(
-                type = "settings",
-                modifier = Modifier.offset(x = w * 0.50475f, y = h * 0.02681f)
-                    .size(width = w * 0.07326f, height = h * 0.04080f),
-                onClick = { selectedTab = "settings" }
-            )
-            DashboardNavIcon(
-                type = "profile",
-                modifier = Modifier.offset(x = w * 0.64190f, y = h * 0.02366f)
-                    .size(width = w * 0.07533f, height = h * 0.04237f),
-                onClick = { selectedTab = "profile" }
-            )
+            DashboardNavIcon("settings", Modifier.size(if (wide) 30.dp else 26.dp)) { selectedTab = "settings" }
+            DashboardNavIcon("profile", Modifier.size(if (wide) 30.dp else 26.dp)) { selectedTab = "profile" }
         }
     }
 }
