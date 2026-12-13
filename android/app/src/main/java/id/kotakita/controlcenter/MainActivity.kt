@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -136,49 +139,30 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
                 .rotate(-7.3f)
         )
 
+        // Full-screen vertical gradient: transparent at the top, blue at the bottom.
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(pageHeight * 0.35f)
-                .offset(y = pageHeight * 0.62f)
+                .fillMaxSize()
                 .background(
-                    Brush.linearGradient(
+                    Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF7773A8).copy(alpha = 0.45f),
-                            Color(0xFF5C6BC0).copy(alpha = 0.30f),
-                            Color(0xFF484766).copy(alpha = 0.05f)
+                            Color.Transparent,
+                            Color.Transparent,
+                            Color(0xFF2659C0)
                         )
                     )
                 )
         )
 
-        Column(
+        Image(
+            painter = painterResource(id = R.drawable.logo_utama),
+            contentDescription = "Logo KOTA KITA",
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = pageHeight * 0.13f),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(150.dp)
-                    .background(Color.White.copy(alpha = 0.10f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    "K",
-                    color = Color.White,
-                    fontSize = 88.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
-            Text(
-                "KOTA KITA",
-                color = Color.White,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 3.sp
-            )
-        }
+                .offset(y = pageHeight * 0.08f)
+                .size(210.dp),
+            contentScale = ContentScale.Fit
+        )
 
         Column(
             modifier = Modifier
@@ -270,19 +254,28 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
                         // Demo authentication is local/offline. Keep the spinner visible
                         // for at least three seconds before showing the result.
                     },
-                    enabled = !loading,
+                    enabled = true,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = LoginBlue)
                 ) {
-                    if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
+                    // Keep the label's layout and the button surface stable while loading.
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Login",
+                            color = if (loading) Color.Transparent else Color.White,
+                            fontSize = 16.sp
                         )
-                    } else {
-                        Text("Login", color = Color.White, fontSize = 16.sp)
+                        if (loading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        }
                     }
                 }
             }
