@@ -1,10 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val apiProperties = java.util.Properties().apply {
+val apiProperties = Properties().apply {
     val configFile = rootProject.file("api.properties")
     if (configFile.exists()) configFile.inputStream().use { load(it) }
 }
