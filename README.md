@@ -52,7 +52,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 - `GET/POST /api/embeds`
 - `PUT/DELETE /api/embeds/{id}`
 
-The bot registry starts empty. A bot must be registered by a server-side adapter before it appears in the real APK dashboard. Registration sends only a stable bot key and display name; never send Discord tokens to the API.
+The bot registry starts empty. A bot must be registered by a server-side adapter before it appears in the real APK dashboard. This repository includes `integrations/wispbyte_registry.py`. Copy it into the existing bot project, then call `await register_running_bot("polisi", "Pak Polisi")` after that bot has successfully connected to Discord. Use stable keys `polisi`, `camat`, `manager`, and `marketing`. Set `CONTROL_CENTER_API_BASE_URL` and `CONTROL_CENTER_BOT_REGISTRY_TOKEN` in that bot process's Wispbyte environment. Registration sends only a stable bot key and display name; never send Discord tokens to the API.
 
 ## Android setup
 
