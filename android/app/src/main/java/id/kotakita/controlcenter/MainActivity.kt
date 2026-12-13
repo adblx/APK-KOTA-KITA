@@ -36,6 +36,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -479,12 +480,11 @@ private fun DashboardNavIcon(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    androidx.compose.foundation.clickable
     Box(
         modifier = Modifier.size(42.dp).background(
             if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
             CircleShape
-        ).then(Modifier),
+        ),
         contentAlignment = Alignment.Center
     ) {
         androidx.compose.foundation.Canvas(
