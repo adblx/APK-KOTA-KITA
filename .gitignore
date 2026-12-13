@@ -23,3 +23,6 @@ local.properties
 *.iml
 node_modules/
 dist/
+
+# Local Android API endpoint configuration
+android/api.properties
