@@ -48,6 +48,72 @@ android {
     }
 }
 
+
+// Dashboard media is downloaded at build time and bundled into res/drawable-nodpi.
+// The installed APK never requests icon or silhouette URLs at runtime.
+val prepareDashboardAssets = tasks.register("prepareDashboardAssets") {
+    val drawableDir = layout.projectDirectory.dir("app/src/main/res/drawable-nodpi").asFile
+    val valuesDir = layout.projectDirectory.dir("app/src/main/res/values").asFile
+    val adaptiveDir = layout.projectDirectory.dir("app/src/main/res/mipmap-anydpi-v26").asFile
+
+    outputs.dir(drawableDir)
+    outputs.dir(valuesDir)
+    outputs.dir(adaptiveDir)
+
+    doLast {
+        drawableDir.mkdirs()
+        valuesDir.mkdirs()
+        adaptiveDir.mkdirs()
+
+        val media = mapOf(
+            "canva_city_silhouette.png" to "https://media-public.canva.com/9B3nw/MAFO2F9B3nw/1/t.png",
+            "nav_home.png" to "https://media-public.canva.com/jwU34/MAFAf2jwU34/1/t.png",
+            "nav_bell.png" to "https://media-public.canva.com/davTY/MAEtzidavTY/1/t.png",
+            "nav_settings.png" to "https://media-public.canva.com/XrSHo/MAEF7qXrSHo/1/t.png",
+            "nav_profile.png" to "https://media-public.canva.com/2Q3HY/MAFDfd2Q3HY/1/t.png"
+        )
+
+        media.forEach { (fileName, mediaUrl) ->
+            val target = java.io.File(drawableDir, fileName)
+            if (!target.exists() || target.length() < 100L) {
+                val connection = java.net.URL(mediaUrl).openConnection()
+                connection.connectTimeout = 15000
+                connection.readTimeout = 20000
+                connection.getInputStream().use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            check(target.length() >= 100L) { "Dashboard asset download failed: $fileName" }
+            check(javax.imageio.ImageIO.read(target) != null) { "Invalid dashboard image: $fileName" }
+        }
+
+        val sourceLogo = rootProject.file("../assets/app_icon.png")
+        check(sourceLogo.exists()) { "Missing assets/app_icon.png" }
+        val source = javax.imageio.ImageIO.read(sourceLogo)
+        val canvas = java.awt.image.BufferedImage(1024, 1024, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val graphics = canvas.createGraphics()
+        graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+        val scale = minOf(720.0 / source.width, 720.0 / source.height)
+        val width = (source.width * scale).toInt()
+        val height = (source.height * scale).toInt()
+        graphics.drawImage(source, (1024 - width) / 2, (1024 - height) / 2, width, height, null)
+        graphics.dispose()
+        javax.imageio.ImageIO.write(canvas, "png", java.io.File(drawableDir, "ic_launcher_foreground.png"))
+
+        java.io.File(valuesDir, "ic_launcher_colors.xml").writeText(
+            """<resources><color name="ic_launcher_background">#484766</color></resources>"""
+        )
+        val adaptiveXml = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>"""
+        java.io.File(adaptiveDir, "ic_launcher.xml").writeText(adaptiveXml)
+        java.io.File(adaptiveDir, "ic_launcher_round.xml").writeText(adaptiveXml)
+    }
+}
+
+tasks.configureEach {
+    if (name == "preBuild") dependsOn(prepareDashboardAssets)
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
