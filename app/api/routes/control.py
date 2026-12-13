@@ -1,14 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.api.deps import require_admin
+from app.api.deps import require_admin, require_bot_registry
 from app.core import database
 
-router = APIRouter(
-    prefix="/api",
-    tags=["control center"],
-    dependencies=[Depends(require_admin)],
-)
+router = APIRouter(prefix="/api", tags=["control center"])
 
 
 class BotConfig(BaseModel):
@@ -27,18 +23,18 @@ class Embed(BaseModel):
     payload: dict = Field(default_factory=dict)
 
 
-@router.get("/bots")
+@router.get("/bots", dependencies=[Depends(require_admin)])
 async def bots():
     return {"items": database.get_bot_configs()}
 
 
-@router.post("/bots/register")
+@router.post("/bots/register", dependencies=[Depends(require_bot_registry)])
 async def register_bot(body: BotRegistration):
-    # Dipanggil oleh adapter server-side ketika bot didaftarkan/diaktifkan di Wispbyte.
+    # Dipanggil oleh adapter server-side ketika bot mulai berjalan di Wispbyte.
     return {"item": database.register_bot(body.key, body.name)}
 
 
-@router.put("/bots/{key}/config")
+@router.put("/bots/{key}/config", dependencies=[Depends(require_admin)])
 async def config(key: str, body: BotConfig):
     if body.enabled:
         raise HTTPException(
@@ -51,17 +47,17 @@ async def config(key: str, body: BotConfig):
     return {"item": item}
 
 
-@router.get("/embeds")
+@router.get("/embeds", dependencies=[Depends(require_admin)])
 async def embeds():
     return {"items": database.list_embeds()}
 
 
-@router.post("/embeds")
+@router.post("/embeds", dependencies=[Depends(require_admin)])
 async def create(body: Embed):
     return {"item": database.save_embed(body.bot_key, body.name, body.payload)}
 
 
-@router.put("/embeds/{eid}")
+@router.put("/embeds/{eid}", dependencies=[Depends(require_admin)])
 async def update(eid: int, body: Embed):
     item = database.save_embed(body.bot_key, body.name, body.payload, eid)
     if not item:
@@ -69,7 +65,7 @@ async def update(eid: int, body: Embed):
     return {"item": item}
 
 
-@router.delete("/embeds/{eid}")
+@router.delete("/embeds/{eid}", dependencies=[Depends(require_admin)])
 async def delete(eid: int):
     if not database.delete_embed(eid):
         raise HTTPException(status_code=404, detail="Embed not found")
