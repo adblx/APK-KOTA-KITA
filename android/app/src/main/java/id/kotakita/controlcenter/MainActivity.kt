@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -23,18 +22,26 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import kotlin.math.cos
 import kotlin.math.sin
 
 private val ScreenBackground = Color(0xFF484766)
 private val PanelColor = Color(0xFF1D1F26)
 private val IconWhite = Color(0xFFFFFFFF)
+private val httpClient = OkHttpClient()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,14 +52,72 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class DemoBot(val name: String, val description: String)
+private data class BotItem(val key: String, val name: String)
+private data class ApiLoginResult(val token: String?, val error: String?)
+
+// API_BASE_URL diisi saat build dengan -PAPI_BASE_URL=https://alamat-api-kamu.
+// Jika kosong, aplikasi menggunakan login demo lokal dan daftar bot tetap kosong.
+private fun loginToApi(baseUrl: String, username: String, password: String): ApiLoginResult {
+    return try {
+        val payload = JSONObject()
+            .put("username", username)
+            .put("password", password)
+            .toString()
+        val body = payload.toRequestBody("application/json; charset=utf-8".toMediaType())
+        val request = Request.Builder()
+            .url("${baseUrl.trimEnd('/')}/api/auth/login")
+            .post(body)
+            .build()
+        httpClient.newCall(request).execute().use { response ->
+            val responseBody = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = runCatching { JSONObject(responseBody).optString("detail") }.getOrNull()
+                ApiLoginResult(null, detail?.takeIf { it.isNotBlank() } ?: "Login server gagal (${response.code}).")
+            } else {
+                val token = JSONObject(responseBody).optString("access_token")
+                ApiLoginResult(token.takeIf { it.isNotBlank() }, null)
+            }
+        }
+    } catch (_: Exception) {
+        ApiLoginResult(null, "Server tidak dapat dijangkau. Periksa alamat API dan koneksi.")
+    }
+}
+
+private fun fetchBotsFromApi(baseUrl: String, token: String): List<BotItem> {
+    return try {
+        val request = Request.Builder()
+            .url("${baseUrl.trimEnd('/')}/api/bots")
+            .header("Authorization", "Bearer $token")
+            .get()
+            .build()
+        httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
+            val items = JSONObject(response.body?.string().orEmpty()).optJSONArray("items")
+                ?: return emptyList()
+            buildList {
+                for (index in 0 until items.length()) {
+                    val item = items.optJSONObject(index) ?: continue
+                    val key = item.optString("key")
+                    val name = item.optString("name")
+                    if (key.isNotBlank() && name.isNotBlank()) add(BotItem(key, name))
+                }
+            }
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
 
 @Composable
 fun ControlScreen() {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loggedIn by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var authToken by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("Masuk menggunakan akun demo untuk melihat isi aplikasi.") }
+    val scope = rememberCoroutineScope()
+    val apiBaseUrl = BuildConfig.API_BASE_URL.trimEnd('/')
 
     if (!loggedIn) {
         Column(
@@ -63,7 +128,10 @@ fun ControlScreen() {
             Spacer(Modifier.height(8.dp))
             Text("Control Center", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
-            Text("Login Demo Lokal", style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (apiBaseUrl.isBlank()) "Login Demo Lokal" else "Login Control Center",
+                style = MaterialTheme.typography.titleLarge
+            )
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
                 value = username,
@@ -84,41 +152,86 @@ fun ControlScreen() {
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
-                    if (username.trim() == "demo" && password == "kotakita123") {
-                        loggedIn = true
-                        message = "Login demo berhasil"
+                    if (isLoading) return@Button
+                    if (apiBaseUrl.isBlank()) {
+                        if (username.trim() == "demo" && password == "kotakita123") {
+                            loggedIn = true
+                            message = "Login demo berhasil"
+                        } else {
+                            message = "Username atau password demo salah."
+                        }
                     } else {
-                        message = "Username atau password demo salah."
+                        isLoading = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                loginToApi(apiBaseUrl, username.trim(), password)
+                            }
+                            isLoading = false
+                            if (result.token != null) {
+                                authToken = result.token
+                                loggedIn = true
+                                message = "Login berhasil"
+                            } else {
+                                message = result.error ?: "Login gagal."
+                            }
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Masuk") }
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Masuk")
+                }
+            }
             Spacer(Modifier.height(12.dp))
-            Text("Akun demo: demo")
-            Text("Password demo: kotakita123")
+            if (apiBaseUrl.isBlank()) {
+                Text("Akun demo: demo")
+                Text("Password demo: kotakita123")
+            }
             Spacer(Modifier.height(12.dp))
             Text(message, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(24.dp))
             Text(
-                "Mode demo berjalan sepenuhnya di HP. Tidak perlu internet atau server.",
+                if (apiBaseUrl.isBlank())
+                    "Mode demo berjalan sepenuhnya di HP. Tidak perlu internet atau server."
+                else
+                    "Terhubung ke server Control Center.",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(8.dp))
             Text("KOTA KITA — Satu Kota, Banyak Cerita", style = MaterialTheme.typography.bodySmall)
         }
     } else {
-        DashboardScreen()
+        DashboardScreen(authToken = authToken)
     }
 }
 
 @Composable
-private fun DashboardScreen() {
+private fun DashboardScreen(authToken: String?) {
     var selectedBot by remember { mutableStateOf<String?>(null) }
     var dropdownExpanded by remember { mutableStateOf(false) }
     var activeNavigation by remember { mutableStateOf("home") }
+    var bots by remember { mutableStateOf(emptyList<BotItem>()) }
+    var isLoadingBots by remember { mutableStateOf(false) }
+    val apiBaseUrl = BuildConfig.API_BASE_URL.trimEnd('/')
+    val scope = rememberCoroutineScope()
 
-    // Demo sengaja kosong. Daftar ini nantinya diisi dari GET /api/bots milik backend.
-    val bots = remember { emptyList<DemoBot>() }
+    fun refreshBots() {
+        if (authToken.isNullOrBlank() || apiBaseUrl.isBlank()) return
+        scope.launch {
+            isLoadingBots = true
+            bots = withContext(Dispatchers.IO) { fetchBotsFromApi(apiBaseUrl, authToken) }
+            isLoadingBots = false
+        }
+    }
+
+    LaunchedEffect(authToken) { refreshBots() }
 
     val context = LocalContext.current
     val logo = remember {
@@ -169,7 +282,10 @@ private fun DashboardScreen() {
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color(0xFF292B34))
                             .border(1.dp, Color(0xFF3A3C48), RoundedCornerShape(12.dp))
-                            .clickable { dropdownExpanded = true }
+                            .clickable {
+                                dropdownExpanded = true
+                                refreshBots()
+                            }
                             .padding(horizontal = 15.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -187,14 +303,18 @@ private fun DashboardScreen() {
                         onDismissRequest = { dropdownExpanded = false },
                         modifier = Modifier.background(Color(0xFF292B34))
                     ) {
-                        if (bots.isEmpty()) {
-                            DropdownMenuItem(
+                        when {
+                            isLoadingBots -> DropdownMenuItem(
+                                text = { Text("Memuat daftar bot...", color = Color(0xFFB9B8C8)) },
+                                onClick = {},
+                                enabled = false
+                            )
+                            bots.isEmpty() -> DropdownMenuItem(
                                 text = { Text("Belum ada bot terdaftar", color = Color(0xFFB9B8C8)) },
                                 onClick = { dropdownExpanded = false },
                                 enabled = false
                             )
-                        } else {
-                            bots.forEach { bot ->
+                            else -> bots.forEach { bot ->
                                 DropdownMenuItem(
                                     text = { Text(bot.name, color = IconWhite) },
                                     onClick = {
@@ -250,7 +370,6 @@ private fun CitySilhouette(modifier: Modifier = Modifier) {
                 drawPath(roof, skyline)
             }
         }
-        // Siluet dasar menyatukan seluruh gedung.
         drawRect(
             color = skyline,
             topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 5.dp.toPx()),
@@ -338,7 +457,7 @@ private fun NavigationGlyph(item: String, selected: Boolean, modifier: Modifier 
         val c = color
         when (item) {
             "home" -> {
-                val p = Path().apply {
+                val path = Path().apply {
                     moveTo(size.width * 0.12f, size.height * 0.46f)
                     lineTo(size.width * 0.50f, size.height * 0.14f)
                     lineTo(size.width * 0.88f, size.height * 0.46f)
@@ -351,7 +470,7 @@ private fun NavigationGlyph(item: String, selected: Boolean, modifier: Modifier 
                     lineTo(size.width * 0.58f, size.height * 0.62f)
                     lineTo(size.width * 0.58f, size.height * 0.88f)
                 }
-                drawPath(p, c, style = Stroke(stroke, cap = StrokeCap.Round))
+                drawPath(path, c, style = Stroke(stroke, cap = StrokeCap.Round))
             }
             "log" -> {
                 drawRoundRect(
