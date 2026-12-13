@@ -1,4 +1,9 @@
 import java.util.Properties
+import java.io.File
+import java.net.URL
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 
 plugins {
     id("com.android.application")
@@ -74,9 +79,9 @@ val prepareDashboardAssets = tasks.register("prepareDashboardAssets") {
         )
 
         media.forEach { (fileName, mediaUrl) ->
-            val target = java.io.File(drawableDir, fileName)
+            val target = File(drawableDir, fileName)
             if (!target.exists() || target.length() < 100L) {
-                val connection = java.net.URL(mediaUrl).openConnection()
+                val connection = URL(mediaUrl).openConnection()
                 connection.connectTimeout = 15000
                 connection.readTimeout = 20000
                 connection.getInputStream().use { input ->
@@ -84,15 +89,15 @@ val prepareDashboardAssets = tasks.register("prepareDashboardAssets") {
                 }
             }
             check(target.length() >= 100L) { "Dashboard asset download failed: $fileName" }
-            check(javax.imageio.ImageIO.read(target) != null) { "Invalid dashboard image: $fileName" }
+            check(ImageIO.read(target) != null) { "Invalid dashboard image: $fileName" }
         }
 
         val sourceLogo = rootProject.file("../assets/app_icon.png")
         check(sourceLogo.exists()) { "Missing assets/app_icon.png" }
         val source = javax.imageio.ImageIO.read(sourceLogo)
-        val canvas = java.awt.image.BufferedImage(1024, 1024, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val canvas = BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB)
         val graphics = canvas.createGraphics()
-        graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
         graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
         val scale = minOf(720.0 / source.width, 720.0 / source.height)
         val width = (source.width * scale).toInt()
