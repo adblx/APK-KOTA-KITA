@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.gradle.api.tasks.Copy
 
 plugins {
     id("com.android.application")
@@ -28,8 +29,8 @@ android {
 
     sourceSets {
         getByName("main") {
-            // Gunakan logo yang sama dengan halaman login, tanpa menggandakan file aset.
             assets.srcDirs("../../assets")
+            res.srcDir(layout.buildDirectory.dir("generated/res/launcherIcon"))
         }
     }
 
@@ -55,4 +56,16 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+}
+
+
+// Generate the Android launcher resource from the approved app icon already in the repo.
+val generateLauncherIcon by tasks.registering(Copy::class) {
+    from(rootProject.file("../assets/app_icon.png"))
+    into(layout.buildDirectory.dir("generated/res/launcherIcon/mipmap-nodpi"))
+    rename { "app_icon.png" }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generateLauncherIcon)
 }
