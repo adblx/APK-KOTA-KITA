@@ -1,22 +1,17 @@
 package id.kotakita.controlcenter
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import okhttp3.*
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
-import java.io.IOException
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,69 +20,117 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class DemoBot(val name: String, val description: String)
+
 @Composable
 fun ControlScreen() {
-    var api by remember { mutableStateOf("https://YOUR-API-DOMAIN") }
-    var user by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var token by remember { mutableStateOf("") }
-    var info by remember { mutableStateOf("Masukkan HTTPS API URL dan akun admin.") }
-    var names by remember { mutableStateOf(listOf<String>()) }
-    val client = remember { OkHttpClient() }
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var loggedIn by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("Masuk menggunakan akun demo untuk melihat isi aplikasi.") }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("KOTA KITA", style = MaterialTheme.typography.labelLarge)
-        Text("Control Center", style = MaterialTheme.typography.headlineMedium)
-        OutlinedTextField(api, { api = it }, label = { Text("HTTPS API URL") }, modifier = Modifier.fillMaxWidth())
-        if (token.isEmpty()) {
-            OutlinedTextField(user, { user = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(pass, { pass = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth())
-            Button(onClick = {
-                val body = JSONObject().put("username", user).put("password", pass).toString()
-                    .toRequestBody("application/json".toMediaType())
-                val req = Request.Builder().url(api.trimEnd('/') + "/api/auth/login").post(body).build()
-                client.newCall(req).enqueue(object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        mainHandler.post { info = e.message ?: "Koneksi gagal" }
+    val bots = listOf(
+        DemoBot("Pak Camat", "Bot komunitas • Mode demo"),
+        DemoBot("Pak Polisi", "Bot moderasi • Mode demo"),
+        DemoBot("AI Manager", "Bot pengelolaan • Mode demo"),
+        DemoBot("AI Marketing", "Bot promosi • Mode demo")
+    )
+
+    if (!loggedIn) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("KOTA KITA", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text("Control Center", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Text("Login Demo Lokal", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(20.dp))
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = { Text("Username") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("Password") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    if (username.trim() == "demo" && password == "kotakita123") {
+                        loggedIn = true
+                        message = "Login demo berhasil"
+                    } else {
+                        message = "Username atau password demo salah."
                     }
-                    override fun onResponse(call: Call, response: Response) {
-                        val raw = response.body?.string().orEmpty()
-                        mainHandler.post {
-                            if (response.isSuccessful) {
-                                token = JSONObject(raw).optString("access_token")
-                                info = "Login berhasil"
-                            } else info = "Login gagal: $raw"
-                        }
-                    }
-                })
-            }) { Text("Masuk") }
-        } else {
-            Button(onClick = {
-                val req = Request.Builder().url(api.trimEnd('/') + "/api/bots")
-                    .header("Authorization", "Bearer $token").get().build()
-                client.newCall(req).enqueue(object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        mainHandler.post { info = e.message ?: "Koneksi gagal" }
-                    }
-                    override fun onResponse(call: Call, response: Response) {
-                        val raw = response.body?.string().orEmpty()
-                        mainHandler.post {
-                            if (response.isSuccessful) {
-                                val array = JSONObject(raw).getJSONArray("items")
-                                names = (0 until array.length()).map {
-                                    array.getJSONObject(it).getString("name") + " — belum terhubung"
-                                }
-                                info = "Data bot dimuat"
-                            } else info = "Gagal: $raw"
-                        }
-                    }
-                })
-            }) { Text("Muat status bot") }
-            Button(onClick = { token = ""; names = emptyList() }) { Text("Keluar") }
-            LazyColumn { items(names) { Text(it, Modifier.padding(vertical = 8.dp)) } }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Masuk") }
+            Spacer(Modifier.height(12.dp))
+            Text("Akun demo: demo")
+            Text("Password demo: kotakita123")
+            Spacer(Modifier.height(12.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(24.dp))
+            Text(
+                "Mode demo berjalan sepenuhnya di HP. Tidak perlu internet atau server.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("KOTA KITA — Satu Kota, Banyak Cerita", style = MaterialTheme.typography.bodySmall)
         }
-        Text(info)
-        Text("KOTA KITA — Satu Kota, Banyak Cerita", style = MaterialTheme.typography.bodySmall)
+    } else {
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Text("KOTA KITA", style = MaterialTheme.typography.titleMedium)
+            Text("Control Center", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    "MODE DEMO • Data contoh, belum terhubung ke Discord",
+                    modifier = Modifier.padding(12.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("Ringkasan Bot", style = MaterialTheme.typography.titleLarge)
+            Text("4 bot terdaftar dalam contoh dashboard.")
+            Spacer(Modifier.height(12.dp))
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(bots) { bot ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(bot.name, style = MaterialTheme.typography.titleMedium)
+                            Text(bot.description, style = MaterialTheme.typography.bodyMedium)
+                            Spacer(Modifier.height(6.dp))
+                            Text("Belum terhubung", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    loggedIn = false
+                    username = ""
+                    password = ""
+                    message = "Kamu sudah keluar dari mode demo."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Keluar") }
+        }
     }
 }
