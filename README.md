@@ -40,10 +40,10 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 - `GET/POST /api/embeds`
 - `PUT/DELETE /api/embeds/{id}`
 
-Protected routes require `Authorization: Bearer <token>`. When a bot is added or started in Wispbyte, its server-side startup adapter must call `POST /api/bots/register`; the APK then reads the updated list from `GET /api/bots`. The adapter is a server-side integration step and must never send Discord tokens to the APK.
+The app reads `GET /api/bots` using the admin bearer token. The Wispbyte bot runner registers each running bot with `POST /api/bots/register` using the separate `X-Bot-Registry-Token` secret. The registry starts empty; the Wispbyte startup adapter sends only the bot key and display name, never Discord tokens.
 
 ## Android
-Open `android/` in Android Studio with JDK 17 and Android SDK 35, or build with Gradle 8.9 using `gradle assembleDebug`. Enter the deployed HTTPS API URL in the app. GitHub Actions uploads the debug APK as an artifact.
+Open `android/` in Android Studio with JDK 17 and Android SDK 35. The default build uses the empty local demo registry. To connect the APK to the deployed HTTPS API, build with `gradle -PAPI_BASE_URL=https://YOUR-API-DOMAIN assembleDebug`. When the property is empty, demo login (`demo` / `kotakita123`) remains local and the bot list stays empty. GitHub Actions uploads the debug APK as an artifact.
 
 ## Critical boundary
 No Discord bot has been connected, started, stopped, or restarted by this project. Bot cards honestly show "not connected". The API refuses to enable bot integrations until a separate bot-side adapter is installed and tested. Existing Wispbyte bot processes and databases are untouched.
