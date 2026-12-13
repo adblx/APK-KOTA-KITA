@@ -78,6 +78,10 @@ val prepareDashboardAssets = tasks.register("prepareDashboardAssets") {
             "nav_profile.png" to "https://media-public.canva.com/2Q3HY/MAFDfd2Q3HY/1/t.png"
         )
 
+        File(drawableDir, "ic_chevron_down.xml").writeText(
+            """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="12dp" android:height="8dp" android:viewportWidth="12" android:viewportHeight="8"><path android:fillColor="#FFFFFFFF" android:pathData="M1,1 L6,6 L11,1 L12,2 L6,8 L0,2 Z"/></vector>"""
+        )
+
         media.forEach { (fileName, mediaUrl) ->
             val target = File(drawableDir, fileName)
             if (!target.exists() || target.length() < 100L) {
