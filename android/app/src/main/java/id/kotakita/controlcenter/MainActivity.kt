@@ -379,55 +379,161 @@ private fun LoginInput(
 
 @Composable
 private fun DemoDashboard(onLogout: () -> Unit) {
-    val bots = listOf(
-        DemoBot("Pak Camat", "Bot komunitas • Mode demo"),
-        DemoBot("Pak Polisi", "Bot moderasi • Mode demo"),
-        DemoBot("AI Manager", "Bot pengelolaan • Mode demo"),
-        DemoBot("AI Marketing", "Bot promosi • Mode demo")
-    )
+    var dropdownOpen by remember { mutableStateOf(false) }
+    var selectedBot by remember { mutableStateOf<String?>(null) }
+    var selectedTab by remember { mutableStateOf("home") }
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(PageBackground).padding(20.dp)
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().background(PageBackground)
     ) {
-        Text("KOTA KITA", color = Color.White, style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Control Center",
-            color = Color.White,
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Spacer(Modifier.height(6.dp))
-        Surface(
-            color = Color.White.copy(alpha = 0.12f),
-            shape = RoundedCornerShape(12.dp)
+        val w = maxWidth
+        val h = maxHeight
+
+        // Panel and navigation are laid out directly on the app screen.
+        // The Canva phone-frame/mockup is intentionally not part of the APK.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = h * 0.024f)
+                .fillMaxWidth(0.817f)
+                .height(h * 0.255f)
+                .background(Color(0xFF1D1F26), RoundedCornerShape(30.dp))
         ) {
-            Text(
-                "MODE DEMO • Data contoh, belum terhubung ke Discord",
-                color = Color.White,
-                modifier = Modifier.padding(12.dp),
-                style = MaterialTheme.typography.bodySmall
-            )
+            // The center area remains intentionally empty until its contents are agreed.
         }
-        Spacer(Modifier.height(18.dp))
-        Text("Ringkasan Bot", color = Color.White, style = MaterialTheme.typography.titleLarge)
-        Text("4 bot terdaftar dalam contoh dashboard.", color = Color.White.copy(alpha = 0.8f))
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = h * 0.155f),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            items(bots) { bot ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(bot.name, style = MaterialTheme.typography.titleMedium)
-                        Text(bot.description, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text("Belum terhubung", style = MaterialTheme.typography.labelMedium)
+            Text("Pilih Bot", color = Color.White, fontSize = 20.sp)
+            Spacer(Modifier.height(12.dp))
+            Box {
+                Surface(
+                    onClick = { dropdownOpen = !dropdownOpen },
+                    color = Color(0xFF1D1F26),
+                    shape = RoundedCornerShape(40.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, PageBackground),
+                    modifier = Modifier.width(w * 0.506f).height(52.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(selectedBot ?: "..........", color = Color.White, fontSize = 18.sp)
+                        Text(if (dropdownOpen) "⌃" else "⌄", color = PageBackground, fontSize = 25.sp)
                     }
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = dropdownOpen,
+                    onDismissRequest = { dropdownOpen = false }
+                ) {
+                    // No fabricated bot entries: this list will be populated by the live API.
+                    DropdownMenuItem(
+                        text = { Text("Belum ada bot terhubung") },
+                        onClick = { dropdownOpen = false },
+                        enabled = false
+                    )
                 }
             }
         }
-        Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
-            Text("Keluar")
+
+        // Blank content region is deliberate; page-two content will be defined separately.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = h * 0.035f)
+                .fillMaxWidth(0.80f)
+                .height(h * 0.09f)
+                .background(Color(0xFF1D1F26), RoundedCornerShape(28.dp))
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                DashboardNavIcon("home", selectedTab == "home") { selectedTab = "home" }
+                DashboardNavIcon("log", selectedTab == "log") { selectedTab = "log" }
+                Image(
+                    painter = painterResource(id = R.drawable.logo_utama),
+                    contentDescription = "Logo KOTA KITA",
+                    modifier = Modifier.size(54.dp),
+                    contentScale = ContentScale.Fit
+                )
+                DashboardNavIcon("settings", selectedTab == "settings") { selectedTab = "settings" }
+                DashboardNavIcon("profile", selectedTab == "profile") {
+                    selectedTab = "profile"
+                    onLogout()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardNavIcon(
+    type: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    androidx.compose.foundation.clickable
+    Box(
+        modifier = Modifier.size(42.dp).background(
+            if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
+            CircleShape
+        ).then(Modifier),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(
+            modifier = Modifier.size(27.dp)
+        ) {
+            val c = Color.White
+            val sw = 2.2.dp.toPx()
+            when (type) {
+                "home" -> {
+                    val p = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(size.width * .08f, size.height * .48f)
+                        lineTo(size.width * .50f, size.height * .10f)
+                        lineTo(size.width * .92f, size.height * .48f)
+                        lineTo(size.width * .82f, size.height * .48f)
+                        lineTo(size.width * .82f, size.height * .90f)
+                        lineTo(size.width * .57f, size.height * .90f)
+                        lineTo(size.width * .57f, size.height * .62f)
+                        lineTo(size.width * .42f, size.height * .62f)
+                        lineTo(size.width * .42f, size.height * .90f)
+                        lineTo(size.width * .18f, size.height * .90f)
+                        lineTo(size.width * .18f, size.height * .48f)
+                        close()
+                    }
+                    drawPath(p, c)
+                }
+                "log" -> {
+                    drawRoundRect(c, topLeft = androidx.compose.ui.geometry.Offset(size.width*.18f,size.height*.08f), size = androidx.compose.ui.geometry.Size(size.width*.64f,size.height*.84f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                    repeat(3) { i ->
+                        val y = size.height * (.35f + i * .22f)
+                        drawLine(c, androidx.compose.ui.geometry.Offset(size.width*.32f,y), androidx.compose.ui.geometry.Offset(size.width*.70f,y), sw)
+                    }
+                }
+                "settings" -> {
+                    drawCircle(c, radius = size.minDimension*.32f, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                    drawCircle(c, radius = size.minDimension*.10f)
+                    repeat(8) { i ->
+                        val a = i * (Math.PI / 4)
+                        val r1 = size.minDimension*.37f
+                        val r2 = size.minDimension*.49f
+                        val cx = size.width/2
+                        val cy = size.height/2
+                        drawLine(c, androidx.compose.ui.geometry.Offset(cx + kotlin.math.cos(a).toFloat()*r1, cy + kotlin.math.sin(a).toFloat()*r1), androidx.compose.ui.geometry.Offset(cx + kotlin.math.cos(a).toFloat()*r2, cy + kotlin.math.sin(a).toFloat()*r2), sw)
+                    }
+                }
+                else -> {
+                    drawCircle(c, radius = size.minDimension*.20f, center = androidx.compose.ui.geometry.Offset(size.width/2,size.height*.32f))
+                    drawArc(c, 180f, 180f, false, androidx.compose.ui.geometry.Offset(size.width*.12f,size.height*.48f), androidx.compose.ui.geometry.Size(size.width*.76f,size.height*.60f), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                }
+            }
         }
     }
 }
