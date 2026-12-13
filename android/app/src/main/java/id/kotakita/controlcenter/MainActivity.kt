@@ -1,6 +1,7 @@
 package id.kotakita.controlcenter
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -54,7 +55,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -108,6 +110,25 @@ private fun KotaKitaApp() {
 }
 
 @Composable
+private fun KotaLogo(
+    contentDescription: String?,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val logo = remember {
+        context.assets.open("logo_utama.png").use {
+            BitmapFactory.decodeStream(it).asImageBitmap()
+        }
+    }
+    Image(
+        bitmap = logo,
+        contentDescription = contentDescription,
+        modifier = modifier,
+        contentScale = ContentScale.Fit
+    )
+}
+
+@Composable
 private fun LoginPage(onLoginSuccess: () -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -135,16 +156,14 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
         val pageHeight = maxHeight
 
         // Decorative 3% watermark uses the real transparent logo asset.
-        Image(
-            painter = painterResource(id = R.drawable.logo_utama),
+        KotaLogo(
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = 72.dp)
                 .size(420.dp)
                 .rotate(-7.3f)
-                .graphicsLayer { alpha = 0.03f },
-            contentScale = ContentScale.Fit
+                .graphicsLayer { alpha = 0.03f }
         )
 
         // Full-screen vertical gradient: transparent at the top, blue at the bottom.
@@ -162,14 +181,12 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
                 )
         )
 
-        Image(
-            painter = painterResource(id = R.drawable.logo_utama),
+        KotaLogo(
             contentDescription = "Logo KOTA KITA",
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .offset(y = pageHeight * 0.08f)
-                .size(210.dp),
-            contentScale = ContentScale.Fit
+                .size(210.dp)
         )
 
         Column(
@@ -458,16 +475,13 @@ private fun DemoDashboard(onLogout: () -> Unit) {
             ) {
                 DashboardNavIcon("home", selectedTab == "home") { selectedTab = "home" }
                 DashboardNavIcon("log", selectedTab == "log") { selectedTab = "log" }
-                Image(
-                    painter = painterResource(id = R.drawable.logo_utama),
+                KotaLogo(
                     contentDescription = "Logo KOTA KITA",
-                    modifier = Modifier.size(54.dp),
-                    contentScale = ContentScale.Fit
+                    modifier = Modifier.size(54.dp)
                 )
                 DashboardNavIcon("settings", selectedTab == "settings") { selectedTab = "settings" }
                 DashboardNavIcon("profile", selectedTab == "profile") {
                     selectedTab = "profile"
-                    onLogout()
                 }
             }
         }
