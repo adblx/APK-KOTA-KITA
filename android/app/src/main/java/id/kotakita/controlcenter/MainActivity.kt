@@ -81,15 +81,20 @@ private val PageBackground = Color(0xFF484766)
 private val LoginBlue = Color(0xFF1756F5)
 private val FieldText = Color.Black.copy(alpha = 0.41f)
 
-private data class DemoBot(val name: String, val description: String)
+private val DemoBots = listOf(
+    BotInfo("polisi", "Pak Polisi", "Mode simulasi"),
+    BotInfo("camat", "Pak Camat", "Mode simulasi"),
+    BotInfo("manager", "AI Manager", "Mode simulasi"),
+    BotInfo("marketing", "AI Marketing", "Mode simulasi")
+)
 
 @Composable
 private fun KotaKitaApp() {
-    var loggedIn by remember { mutableStateOf(false) }
+    var session by remember { mutableStateOf<AppSession?>(null) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = PageBackground) {
         AnimatedContent(
-            targetState = loggedIn,
+            targetState = session != null,
             transitionSpec = {
                 if (targetState) {
                     (slideInVertically { it / 3 } + fadeIn()) togetherWith
@@ -101,10 +106,14 @@ private fun KotaKitaApp() {
             },
             label = "login-dashboard-transition"
         ) { dashboard ->
-            if (dashboard) {
-                DemoDashboard(onLogout = { loggedIn = false })
+            if (dashboard && session != null) {
+                DemoDashboard(
+                    onLogout = { session = null },
+                    isDemo = session!!.isDemo,
+                    bots = session!!.bots
+                )
             } else {
-                LoginPage(onLoginSuccess = { loggedIn = true })
+                LoginPage(onLoginSuccess = { session = it })
             }
         }
     }
@@ -130,7 +139,7 @@ private fun KotaLogo(
 }
 
 @Composable
-private fun LoginPage(onLoginSuccess: () -> Unit) {
+private fun LoginPage(onLoginSuccess: (AppSession) -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -322,31 +331,34 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
         if (loading) {
             val submittedUsername = username.trim()
             val submittedPassword = password
-            delay(3_000)
-            when {
-                submittedUsername != "demo" -> {
-                    usernameError = true
-                    passwordError = false
-                    username = ""
-                    password = ""
-                    message = "Username salah."
-                    loading = false
-                }
-                submittedPassword != "kotakita123" -> {
+            if (submittedUsername.equals("demo", ignoreCase = true)) {
+                delay(3_000)
+                if (submittedPassword != "kotakita123") {
                     usernameError = false
                     passwordError = true
-                    username = ""
                     password = ""
-                    message = "Password salah."
+                    message = "Password demo salah."
                     loading = false
-                }
-                else -> {
+                } else {
                     showUsername = false
                     showPassword = false
                     showButton = false
                     delay(450)
                     loading = false
-                    onLoginSuccess()
+                    onLoginSuccess(AppSession(isDemo = true, token = null, bots = DemoBots))
+                }
+            } else {
+                try {
+                    val result = ControlCenterApi.login(submittedUsername, submittedPassword)
+                    showUsername = false
+                    showPassword = false
+                    showButton = false
+                    delay(350)
+                    loading = false
+                    onLoginSuccess(AppSession(isDemo = false, token = result.first, bots = result.second))
+                } catch (error: Exception) {
+                    message = error.message ?: "Gagal terhubung ke server."
+                    loading = false
                 }
             }
         }
@@ -397,7 +409,7 @@ private fun LoginInput(
 }
 
 @Composable
-private fun DemoDashboard(onLogout: () -> Unit) {
+private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotInfo>) {
     var dropdownOpen by remember { mutableStateOf(false) }
     var selectedBot by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf("home") }
@@ -450,12 +462,23 @@ private fun DemoDashboard(onLogout: () -> Unit) {
                     expanded = dropdownOpen,
                     onDismissRequest = { dropdownOpen = false }
                 ) {
-                    // No fabricated bot entries: this list will be populated by the live API.
-                    DropdownMenuItem(
-                        text = { Text("Belum ada bot terhubung") },
-                        onClick = { dropdownOpen = false },
-                        enabled = false
-                    )
+                    if (bots.isEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("Belum ada bot terdaftar") },
+                            onClick = { dropdownOpen = false },
+                            enabled = false
+                        )
+                    } else {
+                        bots.forEach { bot ->
+                            DropdownMenuItem(
+                                text = { Text(bot.name) },
+                                onClick = {
+                                    selectedBot = bot.name
+                                    dropdownOpen = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
