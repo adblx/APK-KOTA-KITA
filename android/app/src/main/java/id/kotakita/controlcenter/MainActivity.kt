@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -66,9 +67,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.URL
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -434,7 +432,17 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                 .height(h * 0.255f)
                 .background(Color(0xFF1D1F26), RoundedCornerShape(30.dp))
         ) {
-            // The center area remains intentionally empty until its contents are agreed.
+            // Exact Canva page-2 city asset: black silhouette at 36% opacity.
+            Image(
+                painter = painterResource(id = R.drawable.canva_city_silhouette),
+                contentDescription = null,
+                modifier = Modifier
+                    .offset(x = w * 0.01296f, y = h * 0.04849f)
+                    .size(width = w * 0.7896f, height = h * 0.2038f)
+                    .graphicsLayer { alpha = 0.36f },
+                contentScale = ContentScale.Crop,
+                alignment = Alignment(0.68f, 0.5f)
+            )
         }
 
         Column(
@@ -459,17 +467,12 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(selectedBot ?: "..........", color = Color.White, fontSize = 18.sp)
-                        androidx.compose.foundation.Canvas(
-                            modifier = Modifier.size(width = w * 0.0465f, height = h * 0.0229f)
-                        ) {
-                            val arrow = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(size.width / 2f, 0f)
-                                lineTo(size.width, size.height)
-                                lineTo(0f, size.height)
-                                close()
-                            }
-                            drawPath(arrow, PageBackground)
-                        }
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_chevron_down),
+                            contentDescription = "Buka pilihan bot",
+                            modifier = Modifier.size(width = w * 0.0465f, height = h * 0.0229f),
+                            contentScale = ContentScale.Fit
+                        )
                     }
                 }
                 androidx.compose.material3.DropdownMenu(
@@ -546,35 +549,18 @@ private fun DashboardNavIcon(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
-    val iconUrl = when (type) {
-        "home" -> "https://media-public.canva.com/jwU34/MAFAf2jwU34/1/t.png"
-        "bell" -> "https://media-public.canva.com/davTY/MAEtzidavTY/1/t.png"
-        "settings" -> "https://media-public.canva.com/XrSHo/MAEF7qXrSHo/1/t.png"
-        else -> "https://media-public.canva.com/2Q3HY/MAFDfd2Q3HY/1/t.png"
-    }
-    var iconBitmap by remember(type) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-
-    LaunchedEffect(iconUrl) {
-        iconBitmap = try {
-            withContext(Dispatchers.IO) {
-                URL(iconUrl).openStream().use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }
-        } catch (_: Exception) {
-            null
-        }
+    val iconRes = when (type) {
+        "home" -> R.drawable.nav_home
+        "bell" -> R.drawable.nav_bell
+        "settings" -> R.drawable.nav_settings
+        else -> R.drawable.nav_profile
     }
 
-    Box(modifier = modifier.clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        iconBitmap?.let { bitmap ->
-            Image(
-                bitmap = bitmap,
-                contentDescription = type,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
-                colorFilter = ColorFilter.tint(Color.White)
-            )
-        }
-    }
+    Image(
+        painter = painterResource(id = iconRes),
+        contentDescription = type,
+        modifier = modifier.clickable(onClick = onClick),
+        contentScale = ContentScale.Fit,
+        colorFilter = ColorFilter.tint(Color.White)
+    )
 }
