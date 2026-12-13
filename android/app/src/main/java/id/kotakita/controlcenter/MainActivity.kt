@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -424,21 +425,23 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
 
         // Panel and navigation are laid out directly on the app screen.
         // The Canva phone-frame/mockup is intentionally not part of the APK.
+        val panelShape = RoundedCornerShape(30.dp)
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = h * 0.024f)
-                .fillMaxWidth(0.817f)
-                .height(h * 0.255f)
-                .background(Color(0xFF1D1F26), RoundedCornerShape(30.dp))
+                .fillMaxWidth()
+                .height(h * 0.279f)
+                .clip(panelShape)
+                .background(Color(0xFF1D1F26), panelShape)
         ) {
-            // Exact Canva page-2 city asset: black silhouette at 36% opacity.
+            // Siluet menjadi layer di dalam panel, bukan gambar yang ditempel di luarnya.
+            // Ukuran dan clipping mengikuti panel yang sama, termasuk lengkungan sudut bawah.
             Image(
                 painter = painterResource(id = R.drawable.canva_city_silhouette),
                 contentDescription = null,
                 modifier = Modifier
-                    .offset(x = w * 0.01296f, y = h * 0.04849f)
-                    .size(width = w * 0.7896f, height = h * 0.2038f)
+                    .fillMaxSize()
+                    .clip(panelShape)
                     .graphicsLayer { alpha = 0.36f },
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.Center
@@ -451,7 +454,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                 .padding(top = h * 0.155f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Pilih Bot", color = Color.White, fontSize = 20.sp)
+            Text("Pilih Bot", color = Color.White, fontSize = 14.sp)
             Spacer(Modifier.height(12.dp))
             Box {
                 Surface(
@@ -504,7 +507,6 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = h * 0.03225f)
                 .fillMaxWidth(0.80f)
                 .height(h * 0.08968f)
                 .background(Color(0xFF1D1F26), RoundedCornerShape(28.dp))
