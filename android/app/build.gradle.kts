@@ -94,24 +94,24 @@ val prepareDashboardAssets = tasks.register("prepareDashboardAssets") {
 
         val sourceLogo = rootProject.file("../assets/app_icon.png")
         check(sourceLogo.exists()) { "Missing assets/app_icon.png" }
-        val source = javax.imageio.ImageIO.read(sourceLogo)
+        val source = ImageIO.read(sourceLogo)
         val canvas = BufferedImage(1024, 1024, BufferedImage.TYPE_INT_ARGB)
         val graphics = canvas.createGraphics()
-        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-        graphics.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
         val scale = minOf(720.0 / source.width, 720.0 / source.height)
         val width = (source.width * scale).toInt()
         val height = (source.height * scale).toInt()
         graphics.drawImage(source, (1024 - width) / 2, (1024 - height) / 2, width, height, null)
         graphics.dispose()
-        javax.imageio.ImageIO.write(canvas, "png", java.io.File(drawableDir, "ic_launcher_foreground.png"))
+        ImageIO.write(canvas, "png", File(drawableDir, "ic_launcher_foreground.png"))
 
-        java.io.File(valuesDir, "ic_launcher_colors.xml").writeText(
+        File(valuesDir, "ic_launcher_colors.xml").writeText(
             """<resources><color name="ic_launcher_background">#484766</color></resources>"""
         )
         val adaptiveXml = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>"""
-        java.io.File(adaptiveDir, "ic_launcher.xml").writeText(adaptiveXml)
-        java.io.File(adaptiveDir, "ic_launcher_round.xml").writeText(adaptiveXml)
+        File(adaptiveDir, "ic_launcher.xml").writeText(adaptiveXml)
+        File(adaptiveDir, "ic_launcher_round.xml").writeText(adaptiveXml)
     }
 }
 
