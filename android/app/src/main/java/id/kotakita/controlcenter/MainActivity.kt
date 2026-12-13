@@ -139,7 +139,8 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
             contentDescription = null,
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(300.dp)
+                .offset(y = 72.dp)
+                .size(420.dp)
                 .rotate(-7.3f)
                 .graphicsLayer { alpha = 0.03f },
             contentScale = ContentScale.Fit
