@@ -429,6 +429,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .offset(y = -h * 0.02f)
                 .fillMaxWidth()
                 .height(h * 0.279f)
                 .clip(panelShape)
@@ -507,7 +508,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth(0.80f)
+                .fillMaxWidth()
                 .height(h * 0.08968f)
                 .background(Color(0xFF1D1F26), RoundedCornerShape(28.dp))
         ) {
