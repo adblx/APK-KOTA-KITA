@@ -269,9 +269,6 @@ private fun LoginPage(onLoginSuccess: () -> Unit) {
 
                         // Demo authentication is local/offline. Keep the spinner visible
                         // for at least three seconds before showing the result.
-                        val submittedUsername = username.trim()
-                        val submittedPassword = password
-                        androidx.compose.runtime.LaunchedEffect(loading) { }
                     },
                     enabled = !loading,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
