@@ -4,7 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val apiBaseUrl = (project.findProperty("API_BASE_URL") as String?) ?: ""
+val apiProperties = java.util.Properties().apply {
+    val configFile = rootProject.file("api.properties")
+    if (configFile.exists()) configFile.inputStream().use { load(it) }
+}
+val apiBaseUrl = (project.findProperty("API_BASE_URL") as String?)
+    ?: apiProperties.getProperty("API_BASE_URL", "")
 
 android {
     namespace = "id.kotakita.controlcenter"
