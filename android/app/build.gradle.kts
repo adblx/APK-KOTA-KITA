@@ -57,9 +57,9 @@ android {
 // Dashboard media is downloaded at build time and bundled into res/drawable-nodpi.
 // The installed APK never requests icon or silhouette URLs at runtime.
 val prepareDashboardAssets = tasks.register("prepareDashboardAssets") {
-    val drawableDir = layout.projectDirectory.dir("app/src/main/res/drawable-nodpi").asFile
-    val valuesDir = layout.projectDirectory.dir("app/src/main/res/values").asFile
-    val adaptiveDir = layout.projectDirectory.dir("app/src/main/res/mipmap-anydpi-v26").asFile
+    val drawableDir = layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile
+    val valuesDir = layout.projectDirectory.dir("src/main/res/values").asFile
+    val adaptiveDir = layout.projectDirectory.dir("src/main/res/mipmap-anydpi-v26").asFile
 
     outputs.dir(drawableDir)
     outputs.dir(valuesDir)
