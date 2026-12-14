@@ -430,7 +430,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = -h * 0.15f)
+                .offset(y = -h * 0.08f)
                 .fillMaxWidth()
                 .height(h * 0.255f)
                 .clip(panelShape)
@@ -454,7 +454,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = h * 0.005f),
+                .padding(top = h * 0.03f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -552,12 +552,12 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
             ) {
                 DashboardNavIcon(
                     type = "home",
-                    modifier = Modifier.size(width = w * 0.06027f, height = h * 0.03153f),
+                    modifier = Modifier.size(width = w * 0.081f, height = h * 0.042f),
                     onClick = { selectedTab = "home" }
                 )
                 DashboardNavIcon(
                     type = "bell",
-                    modifier = Modifier.size(width = w * 0.06288f, height = h * 0.03887f),
+                    modifier = Modifier.size(width = w * 0.085f, height = h * 0.052f),
                     onClick = { selectedTab = "log" }
                 )
                 KotaLogo(
@@ -566,12 +566,12 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                 )
                 DashboardNavIcon(
                     type = "settings",
-                    modifier = Modifier.size(width = w * 0.07326f, height = h * 0.04080f),
+                    modifier = Modifier.size(width = w * 0.099f, height = h * 0.055f),
                     onClick = { selectedTab = "settings" }
                 )
                 DashboardNavIcon(
                     type = "profile",
-                    modifier = Modifier.size(width = w * 0.07533f, height = h * 0.04237f),
+                    modifier = Modifier.size(width = w * 0.102f, height = h * 0.057f),
                     onClick = { selectedTab = "profile" }
                 )
             }
@@ -595,9 +595,7 @@ private fun DashboardNavIcon(
     Image(
         painter = painterResource(id = iconRes),
         contentDescription = type,
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier = modifier.clickable(onClick = onClick),
         contentScale = ContentScale.Fit,
         colorFilter = ColorFilter.tint(Color.White)
     )
