@@ -429,7 +429,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = -h * 0.02f)
+                .offset(y = -h * 0.05f)
                 .fillMaxWidth()
                 .height(h * 0.279f)
                 .clip(panelShape)
@@ -471,12 +471,27 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(selectedBot ?: "..........", color = Color.White, fontSize = 18.sp)
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_chevron_down),
-                            contentDescription = "Buka pilihan bot",
-                            modifier = Modifier.size(width = w * 0.0465f, height = h * 0.0229f),
-                            contentScale = ContentScale.Fit
-                        )
+                        AnimatedContent(
+                            targetState = dropdownOpen,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "dropdown-indicator"
+                        ) { isOpen ->
+                            if (isOpen) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(w * 0.0465f)
+                                        .height(2.dp)
+                                        .background(Color.White, RoundedCornerShape(2.dp))
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.ic_chevron_down),
+                                    contentDescription = "Buka pilihan bot",
+                                    modifier = Modifier.size(width = w * 0.0465f, height = h * 0.0229f),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+                        }
                     }
                 }
                 androidx.compose.material3.DropdownMenu(
@@ -510,38 +525,44 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(h * 0.08968f)
-                .background(Color(0xFF1D1F26), RoundedCornerShape(28.dp))
+                .background(
+                    Color(0xFF1D1F26),
+                    RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+                )
+                .padding(horizontal = w * 0.075f),
+            contentAlignment = Alignment.Center
         ) {
-            // Positions and dimensions below follow the actual Canva page-2 element bounds.
-            DashboardNavIcon(
-                type = "home",
-                modifier = Modifier.offset(x = w * 0.07674f, y = h * 0.02907f)
-                    .size(width = w * 0.06027f, height = h * 0.03153f),
-                onClick = { selectedTab = "home" }
-            )
-            DashboardNavIcon(
-                type = "bell",
-                modifier = Modifier.offset(x = w * 0.22252f, y = h * 0.02681f)
-                    .size(width = w * 0.06288f, height = h * 0.03887f),
-                onClick = { selectedTab = "log" }
-            )
-            KotaLogo(
-                contentDescription = "Logo KOTA KITA",
-                modifier = Modifier.offset(x = w * 0.3490f, y = h * 0.01611f)
-                    .size(width = w * 0.10212f, height = h * 0.05744f)
-            )
-            DashboardNavIcon(
-                type = "settings",
-                modifier = Modifier.offset(x = w * 0.50475f, y = h * 0.02681f)
-                    .size(width = w * 0.07326f, height = h * 0.04080f),
-                onClick = { selectedTab = "settings" }
-            )
-            DashboardNavIcon(
-                type = "profile",
-                modifier = Modifier.offset(x = w * 0.64190f, y = h * 0.02366f)
-                    .size(width = w * 0.07533f, height = h * 0.04237f),
-                onClick = { selectedTab = "profile" }
-            )
+            // Distribusi icon merata dengan jarak tepi yang konsisten.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DashboardNavIcon(
+                    type = "home",
+                    modifier = Modifier.size(width = w * 0.06027f, height = h * 0.03153f),
+                    onClick = { selectedTab = "home" }
+                )
+                DashboardNavIcon(
+                    type = "bell",
+                    modifier = Modifier.size(width = w * 0.06288f, height = h * 0.03887f),
+                    onClick = { selectedTab = "log" }
+                )
+                KotaLogo(
+                    contentDescription = "Logo KOTA KITA",
+                    modifier = Modifier.size(width = w * 0.10212f, height = h * 0.05744f)
+                )
+                DashboardNavIcon(
+                    type = "settings",
+                    modifier = Modifier.size(width = w * 0.07326f, height = h * 0.04080f),
+                    onClick = { selectedTab = "settings" }
+                )
+                DashboardNavIcon(
+                    type = "profile",
+                    modifier = Modifier.size(width = w * 0.07533f, height = h * 0.04237f),
+                    onClick = { selectedTab = "profile" }
+                )
+            }
         }
     }
 }
