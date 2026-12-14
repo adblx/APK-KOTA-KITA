@@ -429,19 +429,19 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = -h * 0.05f)
                 .fillMaxWidth()
-                .height(h * 0.279f)
+                .height(h * 0.255f)
                 .clip(panelShape)
                 .background(Color(0xFF1D1F26), panelShape)
         ) {
-            // Siluet menjadi layer di dalam panel, bukan gambar yang ditempel di luarnya.
-            // Ukuran dan clipping mengikuti panel yang sama, termasuk lengkungan sudut bawah.
+            // Siluet mengikuti proporsi Canva: hampir selebar panel dan menempel di bawah.
             Image(
                 painter = painterResource(id = R.drawable.canva_city_silhouette),
                 contentDescription = null,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth(0.966f)
+                    .fillMaxHeight(0.80f)
                     .clip(panelShape)
                     .graphicsLayer { alpha = 0.36f },
                 contentScale = ContentScale.Crop,
@@ -455,8 +455,12 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                 .padding(top = h * 0.155f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Pilih Bot", color = Color.White, fontSize = 14.sp)
-            Spacer(Modifier.height(12.dp))
+            Text(
+                "Pilih Bot",
+                color = Color.White,
+                fontSize = (w.value * 30f / 1080f).sp
+            )
+            Spacer(Modifier.height(h * (19.25f / 1920f)))
             Box {
                 Surface(
                     onClick = { dropdownOpen = !dropdownOpen },
@@ -466,11 +470,17 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                     modifier = Modifier.width(w * 0.5056f).height(h * 0.03539f)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = w * (72f / 1080f)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(selectedBot ?: "..........", color = Color.White, fontSize = 18.sp)
+                        Text(
+                            selectedBot ?: "..........",
+                            color = Color.White,
+                            fontSize = (w.value * 30f / 1080f).sp
+                        )
                         AnimatedContent(
                             targetState = dropdownOpen,
                             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -529,7 +539,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                     Color(0xFF1D1F26),
                     RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                 )
-                .padding(horizontal = w * 0.075f),
+                .padding(horizontal = w * 0.177f),
             contentAlignment = Alignment.Center
         ) {
             // Distribusi icon merata dengan jarak tepi yang konsisten.
