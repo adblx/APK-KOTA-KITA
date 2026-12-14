@@ -430,6 +430,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .offset(y = -h * 0.15f)
                 .fillMaxWidth()
                 .height(h * 0.255f)
                 .clip(panelShape)
@@ -453,7 +454,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = h * 0.155f),
+                .padding(top = h * 0.005f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -594,7 +595,9 @@ private fun DashboardNavIcon(
     Image(
         painter = painterResource(id = iconRes),
         contentDescription = type,
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(4.dp),
         contentScale = ContentScale.Fit,
         colorFilter = ColorFilter.tint(Color.White)
     )
