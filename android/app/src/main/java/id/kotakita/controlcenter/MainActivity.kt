@@ -454,13 +454,13 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = h * 0.03f),
+                .padding(top = h * 0.045f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 "Pilih Bot",
                 color = Color.White,
-                fontSize = (w.value * 30f / 1080f).sp
+                fontSize = (w.value * 34f / 1080f).sp
             )
             Spacer(Modifier.height(h * (19.25f / 1920f)))
             Box {
@@ -541,39 +541,49 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                     Color(0xFF1D1F26),
                     RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
                 )
-                .padding(horizontal = w * 0.177f),
+                .padding(horizontal = w * 0.08f),
             contentAlignment = Alignment.Center
         ) {
-            // Distribusi icon merata dengan jarak tepi yang konsisten.
+            // Five equal slots keep left/right margins and icon centers evenly distributed.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DashboardNavIcon(
-                    type = "home",
-                    modifier = Modifier.size(width = w * 0.081f, height = h * 0.042f),
-                    onClick = { selectedTab = "home" }
-                )
-                DashboardNavIcon(
-                    type = "bell",
-                    modifier = Modifier.size(width = w * 0.085f, height = h * 0.052f),
-                    onClick = { selectedTab = "log" }
-                )
-                KotaLogo(
-                    contentDescription = "Logo KOTA KITA",
-                    modifier = Modifier.size(width = w * 0.10212f, height = h * 0.05744f)
-                )
-                DashboardNavIcon(
-                    type = "settings",
-                    modifier = Modifier.size(width = w * 0.099f, height = h * 0.055f),
-                    onClick = { selectedTab = "settings" }
-                )
-                DashboardNavIcon(
-                    type = "profile",
-                    modifier = Modifier.size(width = w * 0.102f, height = h * 0.057f),
-                    onClick = { selectedTab = "profile" }
-                )
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    DashboardNavIcon(
+                        type = "home",
+                        modifier = Modifier.size(width = w * 0.078f, height = h * 0.046f),
+                        onClick = { selectedTab = "home" }
+                    )
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    DashboardNavIcon(
+                        type = "bell",
+                        modifier = Modifier.size(width = w * 0.080f, height = h * 0.049f),
+                        onClick = { selectedTab = "log" }
+                    )
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    KotaLogo(
+                        contentDescription = "Logo KOTA KITA",
+                        modifier = Modifier.size(width = w * 0.145f, height = h * 0.078f)
+                    )
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    DashboardNavIcon(
+                        type = "settings",
+                        modifier = Modifier.size(width = w * 0.084f, height = h * 0.050f),
+                        onClick = { selectedTab = "settings" }
+                    )
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    DashboardNavIcon(
+                        type = "profile",
+                        modifier = Modifier.size(width = w * 0.084f, height = h * 0.050f),
+                        onClick = { selectedTab = "profile" }
+                    )
+                }
             }
         }
     }
