@@ -460,7 +460,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
             Text(
                 "Pilih Bot",
                 color = Color.White,
-                fontSize = (w.value * 38f / 1080f).sp
+                fontSize = (w.value * 42f / 1080f).sp
             )
             Spacer(Modifier.height(h * (27.25f / 1920f)))
             Box {
