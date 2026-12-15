@@ -460,9 +460,9 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
             Text(
                 "Pilih Bot",
                 color = Color.White,
-                fontSize = (w.value * 34f / 1080f).sp
+                fontSize = (w.value * 38f / 1080f).sp
             )
-            Spacer(Modifier.height(h * (19.25f / 1920f)))
+            Spacer(Modifier.height(h * (27.25f / 1920f)))
             Box {
                 Surface(
                     onClick = { dropdownOpen = !dropdownOpen },
@@ -481,7 +481,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                         Text(
                             selectedBot ?: "..........",
                             color = Color.White,
-                            fontSize = (w.value * 30f / 1080f).sp
+                            fontSize = (w.value * 34f / 1080f).sp
                         )
                         AnimatedContent(
                             targetState = dropdownOpen,
@@ -519,7 +519,7 @@ private fun DemoDashboard(onLogout: () -> Unit, isDemo: Boolean, bots: List<BotI
                     } else {
                         bots.forEach { bot ->
                             DropdownMenuItem(
-                                text = { Text(bot.name) },
+                                text = { Text(bot.name, fontSize = 16.sp) },
                                 onClick = {
                                     selectedBot = bot.name
                                     dropdownOpen = false
